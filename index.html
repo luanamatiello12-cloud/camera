@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Polaroid Retrô com Revelação Realista</title>
+    <style>
+        body {
+            background-color: #d8b4b4;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            font-family: Arial, sans-serif;
+        }
+
+        .camera-container {
+            position: relative;
+            width: 350px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* --- CORPO DA CÂMERA --- */
+        .camera-body {
+            position: relative;
+            width: 320px;
+            height: 220px;
+            background-color: #f7f3e8;
+            border-radius: 20px 20px 0 0;
+            z-index: 10;
+            box-shadow: inset 0 5px 15px rgba(255,255,255,0.5);
+        }
+
+        #shutter-btn {
+            position: absolute;
+            top: -15px;
+            right: 40px;
+            width: 50px;
+            height: 20px;
+            background: #222;
+            border: none;
+            border-radius: 5px 5px 0 0;
+            cursor: pointer;
+            z-index: 11;
+            box-shadow: 0 -2px 5px rgba(0,0,0,0.2);
+        }
+
+        #shutter-btn:active { transform: translateY(2px); }
+
+        .viewfinder {
+            position: absolute;
+            top: 50px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            background: #333;
+            border: 8px solid #aaa;
+            border-radius: 10px;
+            cursor: pointer;
+            overflow: hidden;
+        }
+
+        .red-dot {
+            position: absolute;
+            top: 100px;
+            left: 30px;
+            width: 40px;
+            height: 40px;
+            background: #e74c3c;
+            border-radius: 50%;
+        }
+
+        .center-stripes {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 30px;
+            height: 80px;
+            background: linear-gradient(to right, #27ae60 50%, #e74c3c 50%);
+        }
+
+        .lens {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -40%);
+            width: 140px;
+            height: 140px;
+            background: #222;
+            border: 15px solid #fff;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+        }
+
+        .lens-inner {
+            width: 80px;
+            height: 80px;
+            background: radial-gradient(circle, #4488ff, #000);
+            border-radius: 50%;
+        }
+
+        .camera-base {
+            width: 340px;
+            height: 70px;
+            background-color: #722f37;
+            border-radius: 0 0 25px 25px;
+            z-index: 20;
+            display: flex;
+            justify-content: center;
+            position: relative;
+        }
+
+        .slot {
+            position: absolute;
+            top: 15px;
+            width: 250px;
+            height: 10px;
+            background: #111;
+            border-radius: 10px;
+        }
+
+        /* --- FOTO E EFEITO DE REVELAÇÃO --- */
+        .photo {
+            position: absolute;
+            top: 160px;
+            left: 50%;
+            transform: translateX(-50%) translateY(0);
+            width: 180px;
+            height: 210px;
+            background: white;
+            padding: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            z-index: 5;
+            transition: transform 2.5s cubic-bezier(0.4, 0, 0.2, 1);
+            opacity: 0;
+        }
+
+        .photo-image {
+            width: 100%;
+            height: 160px;
+            background-color: #1a1a2e; /* Cor do químico escuro */
+            background-size: cover;
+            background-position: center;
+            
+            /* EFEITO REVELAÇÃO: Começa muito escuro, azulado e sem nitidez */
+            filter: brightness(0.2) contrast(1.5) saturate(0) blur(8px);
+            transition: filter 6s ease-out 0.5s; 
+        }
+
+        .photo.eject {
+            opacity: 1;
+            transform: translateX(-50%) translateY(145px);
+        }
+
+        /* Quando a foto é ejetada, o filtro volta ao normal lentamente */
+        .photo.eject .photo-image {
+            filter: brightness(1) contrast(1) saturate(1) blur(0px);
+        }
+
+        .photo-text {
+            text-align: center;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 13px;
+            margin-top: 12px;
+            color: #777;
+            opacity: 0;
+            transition: opacity 3s ease-in 2s;
+        }
+
+        .photo.eject .photo-text {
+            opacity: 1;
+        }
+
+        #upload-photo { display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="camera-container">
+        <input type="file" id="upload-photo" accept="image/*">
+        
+        <button id="shutter-btn" title="Tirar Foto"></button>
+
+        <div class="camera-body">
+            <div class="viewfinder" onclick="document.getElementById('upload-photo').click()" title="Carregar Foto do PC"></div>
+            
+            <div class="red-dot"></div>
+            <div class="center-stripes"></div>
+            <div class="lens">
+                <div class="lens-inner"></div>
+            </div>
+        </div>
+        
+        <div class="camera-base">
+            <div class="slot"></div>
+        </div>
+
+        <div id="photo" class="photo">
+            <div id="photo-display" class="photo-image"></div>
+            <div class="photo-text">Developing...</div>
+        </div>
+    </div>
+
+    <script>
+        const btn = document.getElementById('shutter-btn');
+        const photo = document.getElementById('photo');
+        const uploadInput = document.getElementById('upload-photo');
+        const photoDisplay = document.getElementById('photo-display');
+        const photoText = document.querySelector('.photo-text');
+
+        // Carrega a foto do computador
+        uploadInput.addEventListener('change', function() {
+            const file = this.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    photoDisplay.style.backgroundImage = `url(${e.target.result})`;
+                    photoText.innerText = "Captured!";
+                }
+                reader.readAsDataURL(file);
+                // Reseta a animação se trocar a foto
+                photo.classList.remove('eject');
+            }
+        });
+
+        // Tira a foto
+        btn.addEventListener('click', () => {
+            if (!photoDisplay.style.backgroundImage) {
+                alert("Clique no visor da câmera para escolher uma foto primeiro!");
+                return;
+            }
+            photo.classList.toggle('eject');
+        });
+    </script>
+</body>
+</html>
